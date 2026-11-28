@@ -1,0 +1,207 @@
+name: Robyn stability — independent seeds 11, 21, 31
+
+on:
+  push:
+    branches:
+      - robyn-stability-seed2-ci
+    paths:
+      - .github/workflows/robyn-stability-indep.yml
+  workflow_dispatch:
+    inputs:
+      max_parallel:
+        description: "Number of simultaneous market/arm/budget jobs (GitHub-hosted runners)"
+        required: true
+        default: "20"
+        type: choice
+        options: ["4", "8", "12", "20"]
+permissions:
+  contents: read
+
+concurrency:
+  group: robyn-stability-indep-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  robyn:
+    name: "s${{ matrix.seed }} / M${{ matrix.market }} / ${{ matrix.arm }} / ${{ matrix.iterations }}"
+    env:
+      TAG: ${{ format('seed{0}_{1}{2}', matrix.seed, matrix.iterations == 2000 && 'rep' || 'inc', matrix.iterations) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '20') }}
+      matrix:
+        # Robyn seeds trial k with seed + k: 11, 21, 31 -> trial seeds 12-16, 22-26, 32-36 (no overlap)
+        seed: [11, 21, 31]
+        market: [0, 2, 4, 7, 11, 13]
+        arm: [A, B]
+        iterations: [2000, 4000]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.1"
+          use-public-rspm: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python optimiser
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy==2.5.2" "nevergrad==1.0.12"
+          echo "RETICULATE_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+
+      - name: Install R dependencies
+        run: |
+          options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/jammy/latest"))
+          deps <- c("glmnet", "prophet", "reticulate", "doParallel", "foreach",
+                    "doRNG", "dplyr", "tidyr", "stringr", "lubridate", "jsonlite",
+                    "ggplot2", "ggridges", "patchwork", "minpack.lm", "data.table",
+                    "Rcpp", "rlang", "magrittr", "gridExtra", "scales", "nloptr", "lares")
+          install.packages(deps)
+          missing <- deps[!vapply(deps, requireNamespace, logical(1), quietly = TRUE)]
+          if (length(missing)) stop("Missing R packages: ", paste(missing, collapse = ", "))
+        shell: Rscript {0}
+
+      - name: Build and install Robyn 3.12.1 with the study's Arm B patch
+        run: |
+          set -euxo pipefail
+          curl --fail --location --retry 4 https://cran.r-project.org/src/contrib/Robyn_3.12.1.tar.gz --output /tmp/Robyn_3.12.1.tar.gz \
+            || curl --fail --location --retry 4 https://cran.r-project.org/src/contrib/Archive/Robyn/Robyn_3.12.1.tar.gz --output /tmp/Robyn_3.12.1.tar.gz
+          mkdir -p /tmp/robyn-src rlibB
+          tar -xzf /tmp/Robyn_3.12.1.tar.gz -C /tmp/robyn-src
+          # CRAN layout: Robyn/R/transformation.R. The patch uses the GitHub layout (a/R/R/transformation.R) -> strip 2 levels.
+          test -f /tmp/robyn-src/Robyn/R/transformation.R
+          patch --directory=/tmp/robyn-src/Robyn -p2 --input="$GITHUB_WORKSPACE/robyn_experiment/patch/frequency_trap_arm_B.patch"
+          # The patched file must be byte-identical to the one used on the laptop.
+          cmp /tmp/robyn-src/Robyn/R/transformation.R robyn_experiment/patch/transformation_patched_full.R \
+            || { diff /tmp/robyn-src/Robyn/R/transformation.R robyn_experiment/patch/transformation_patched_full.R | head -60; exit 1; }
+          R CMD INSTALL --no-multiarch --with-keep.source --library=rlibB /tmp/robyn-src/Robyn
+          Rscript -e ' .libPaths(c(normalizePath("rlibB"), .libPaths())); stopifnot(as.character(packageVersion("Robyn")) == "3.12.1"); stopifnot(exists("run_transformations_daily_then_weekly", envir=asNamespace("Robyn"))); cat("Robyn", as.character(packageVersion("Robyn")), "patched OK\\n") '
+
+      - name: Verify Python and R can see Nevergrad
+        working-directory: sims
+        run: |
+          python -c "import nevergrad, numpy; print('Nevergrad', nevergrad.__version__, 'NumPy', numpy.__version__)"
+          Rscript -e 'reticulate::use_python(Sys.getenv("RETICULATE_PYTHON"), required=TRUE); stopifnot(reticulate::py_module_available("nevergrad")); print(reticulate::py_config())'
+
+      - name: Run one independent-seed experiment cell
+        working-directory: sims
+        env:
+          ROBYN_LIB_DIRS: ${{ github.workspace }}/rlibB
+          R_LIBS: ${{ github.workspace }}/rlibB
+          STAB_PARETO_DIR: results/indep/stab_pareto
+          STAB_MANIFEST_FILE: results/indep/stab_manifest_indep.csv
+          ROBYN_FORCE_DETECTCORES: "15"
+        run: |
+          set -euo pipefail
+          mkdir -p results/indep/stab_pareto
+          echo "Smoke test: market ${{ matrix.market }}, arm ${{ matrix.arm }}, 300 iterations x 1 trial"
+          STAB_PARETO_DIR=results/indep/smoke_pareto STAB_MANIFEST_FILE=results/indep/smoke_manifest.csv \
+            Rscript run_robyn_stab.R ${{ matrix.market }} ${{ matrix.arm }} 300 1 smoke_s${{ matrix.seed }} results/indep/smoke.csv 15 ${{ matrix.seed }}
+          test -s results/indep/smoke.csv
+          python - <<'PY'
+          import csv
+          r = list(csv.DictReader(open("results/indep/smoke.csv")))
+          assert r and all(x["cores"] == "15" for x in r), "smoke run did not use 15 Robyn workers"
+          print("smoke OK, cores =", r[0]["cores"])
+          PY
+          rm -rf results/indep/smoke_pareto results/indep/smoke_manifest.csv results/indep/smoke.csv
+          echo "Full run: ${{ matrix.iterations }} iterations x 5 trials, seed ${{ matrix.seed }}"
+          Rscript run_robyn_stab.R ${{ matrix.market }} ${{ matrix.arm }} ${{ matrix.iterations }} 5 "$TAG" results/indep/RXM_stability_indep.csv 15 ${{ matrix.seed }}
+          test -s results/indep/RXM_stability_indep.csv
+          test -s results/indep/stab_manifest_indep.csv
+          test -s results/indep/stab_pareto/m$(printf '%02d' ${{ matrix.market }})_${{ matrix.arm }}_${TAG}_models.csv
+          test -s results/indep/stab_pareto/m$(printf '%02d' ${{ matrix.market }})_${{ matrix.arm }}_${TAG}_convergence.csv
+          test -s results/indep/stab_pareto/m$(printf '%02d' ${{ matrix.market }})_${{ matrix.arm }}_${TAG}_session.txt
+
+      - name: Upload this cell's complete outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ format('indep-seed{0}-m{1}-{2}-{3}', matrix.seed, matrix.market, matrix.arm, matrix.iterations) }}
+          path: sims/results/indep/
+          if-no-files-found: warn
+          retention-days: 30
+
+  collect:
+    name: Collect and validate the 72 experiment cells
+    if: always()
+    needs: robyn
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: indep-seed*
+          path: indep-artifacts
+          merge-multiple: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install analysis dependencies
+        run: python -m pip install numpy pandas
+      - name: Consolidate CSVs and check coverage
+        run: |
+          python - <<'PY'
+          import csv, glob, os
+          from pathlib import Path
+          root = Path("indep-artifacts")
+          summaries = list(root.glob("*/RXM_stability_indep.csv"))
+          manifests = list(root.glob("*/stab_manifest_indep.csv"))
+          out = Path("combined-indep")
+          (out / "stab_pareto").mkdir(parents=True, exist_ok=True)
+          def combine(files, target):
+              rows, header = [], None
+              for f in files:
+                  with f.open(newline="", encoding="utf-8-sig") as h:
+                      reader = csv.DictReader(h)
+                      if header is None: header = reader.fieldnames
+                      elif reader.fieldnames != header: raise SystemExit(f"Schema mismatch in {f}")
+                      rows.extend(reader)
+              if header:
+                  with target.open("w", newline="", encoding="utf-8") as h:
+                      w = csv.DictWriter(h, fieldnames=header); w.writeheader(); w.writerows(rows)
+              return len(rows)
+          n_summary = combine(summaries, out / "RXM_stability_indep.csv")
+          n_manifest = combine(manifests, out / "stab_manifest_indep.csv")
+          for f in root.glob("*/stab_pareto/*"):
+              dest = out / "stab_pareto" / f.name
+              if dest.exists(): raise SystemExit(f"Duplicate output filename: {dest}")
+              dest.write_bytes(f.read_bytes())
+          model_files = list((out / "stab_pareto").glob("*_models.csv"))
+          conv_files = list((out / "stab_pareto").glob("*_convergence.csv"))
+          session_files = list((out / "stab_pareto").glob("*_session.txt"))
+          print(f"Summary rows={n_summary}; manifest rows={n_manifest}; model={len(model_files)}; convergence={len(conv_files)}; sessions={len(session_files)}")
+          if n_summary != 144 or n_manifest != 72 or len(model_files) != 72 or len(conv_files) != 72 or len(session_files) != 72:
+              raise SystemExit("INCOMPLETE: expected 144 summary rows, 72 manifests and 72 each of model/convergence/session files.")
+          PY
+      - name: Run the independent-seed analysis
+        run: python sims/an_stab_indep.py combined-indep/RXM_stability_indep.csv sims/robyn_mc/truth_mc.csv combined-indep
+      - name: Commit results into the repo (robyn_experiment/stability_indep_seeds/)
+        if: always()
+        run: |
+          test -s combined-indep/RXM_stability_indep.csv || { echo 'no results to commit'; exit 0; }
+          mkdir -p robyn_experiment/stability_indep_seeds
+          cp -r combined-indep/. robyn_experiment/stability_indep_seeds/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add robyn_experiment/stability_indep_seeds
+          git commit -m "Robyn stability independent seeds 11/21/31: results from run ${{ github.run_id }}" || exit 0
+          git push origin HEAD:${{ github.ref_name }}
+      - name: Upload consolidated seed-2/3 dataset
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robyn-stability-indep-complete
+          path: combined-indep/
+          if-no-files-found: warn
+          retention-days: 90

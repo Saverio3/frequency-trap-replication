@@ -1,9 +1,7 @@
 name: Robyn stability — independent seeds 2 and 3
 
 on:
-  push:
-    branches:
-      - robyn-stability-seed2-ci
+  # manual only: results already committed in robyn_experiment/stability_seeds23/
   workflow_dispatch:
     inputs:
       max_parallel:

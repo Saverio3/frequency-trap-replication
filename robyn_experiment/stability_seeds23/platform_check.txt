@@ -1,0 +1,2 @@
+errscore: laptop 17371.6430  github 11208.1580  diff -35.4801%  identical=False
+nrmse: laptop 15535.6731  github 20133.6583  diff +29.5963%  identical=False

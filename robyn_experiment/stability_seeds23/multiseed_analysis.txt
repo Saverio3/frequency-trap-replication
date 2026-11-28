@@ -1,0 +1,156 @@
+ROBYN MULTI-SEED STABILITY FOLLOW-UP
+Seeds 1, 2, 3; markets 0, 2, 4, 7, 11, 13; arms A/B; 2,000 and 4,000 iterations x 5 trials.
+Descriptive analysis only: six selected markets, not a representative sample of all simulated markets.
+
+===== ERRSCORE (PRIMARY) =====
+
+Signed bias (%) at 2,000 iterations; columns are seeds:
+seed           1     2     3
+market arm                  
+0      A    -9.7 -41.8 -41.8
+       B   -25.3 -28.0 -28.0
+2      A   -19.6  -1.2   0.6
+       B    -4.0 -22.3 -22.3
+4      A   -87.8 -79.8 -55.9
+       B   -63.8 -65.2 -65.2
+7      A    -1.5   4.6   4.6
+       B   -51.7 -16.3  -5.1
+11     A   -87.3 -64.5 -82.0
+       B   -80.8 -79.8 -79.8
+13     A   -66.1 -72.5 -72.5
+       B   -70.4 -70.4 -71.2
+Across-seed SD of signed bias: median=7.11 pp; mean=8.65 pp; max=24.35 pp.
+Across-seed range: median=12.32 pp; max=46.67 pp.
+
+Signed bias (%) at 4,000 iterations; columns are seeds:
+seed           1     2     3
+market arm                  
+0      A   -25.4 -15.8 -15.8
+       B   -27.7 -23.5 -23.5
+2      A    -3.4  11.6   4.4
+       B   -20.5  -5.5  -5.5
+4      A   -86.9 -52.6 -52.6
+       B   -63.4 -66.1 -64.0
+7      A   -27.8 -21.0 -21.0
+       B    -8.3   8.7   8.7
+11     A   -64.8 -85.6 -85.5
+       B   -79.2 -79.3 -79.3
+13     A   -67.6 -64.4 -69.5
+       B   -70.9 -70.9 -73.7
+Across-seed SD of signed bias: median=4.73 pp; mean=6.28 pp; max=19.80 pp.
+Across-seed range: median=8.19 pp; max=34.29 pp.
+
+Within-seed budget shift = bias(4,000) minus bias(2,000), percentage points:
+seed           1     2     3
+market arm                  
+0      A   -15.7  25.9  25.9
+       B    -2.3   4.6   4.6
+2      A    16.1  12.8   3.7
+       B   -16.4  16.8  16.8
+4      A     0.9  27.2   3.2
+       B     0.4  -0.9   1.2
+7      A   -26.3 -25.5 -25.5
+       B    43.4  25.0  13.7
+11     A    22.5 -21.1  -3.6
+       B     1.6   0.5   0.5
+13     A    -1.5   8.0   2.9
+       B    -0.5  -0.5  -2.5
+Seed 1: median |budget shift|=8.98 pp; mean signed shift=+1.85 pp; max |shift|=43.41 pp.
+Seed 2: median |budget shift|=14.79 pp; mean signed shift=+6.06 pp; max |shift|=27.21 pp.
+Seed 3: median |budget shift|=3.65 pp; mean signed shift=+3.41 pp; max |shift|=25.90 pp.
+
+A minus B in absolute bias (positive means B has lower absolute bias):
+Seed 1, 2,000: mean A-B=-4.02 pp; B better in 3/6 markets; market values {0: -15.6, 2: 15.6, 4: 24.0, 7: -50.2, 11: 6.4, 13: -4.3}
+Seed 1, 4,000: mean A-B=+1.01 pp; B better in 2/6 markets; market values {0: -2.3, 2: -17.0, 4: 23.5, 7: 19.5, 11: -14.4, 13: -3.2}
+Seed 2, 2,000: mean A-B=-2.97 pp; B better in 3/6 markets; market values {0: 13.7, 2: -21.1, 4: 14.6, 7: -11.8, 11: -15.3, 13: 2.0}
+Seed 2, 4,000: mean A-B=-0.49 pp; B better in 3/6 markets; market values {0: -7.6, 2: 6.1, 4: -13.5, 7: 12.3, 11: 6.3, 13: -6.5}
+Seed 3, 2,000: mean A-B=-2.39 pp; B better in 3/6 markets; market values {0: 13.7, 2: -21.7, 4: -9.4, 7: -0.5, 11: 2.2, 13: 1.3}
+Seed 3, 4,000: mean A-B=-0.96 pp; B better in 2/6 markets; market values {0: -7.6, 2: -1.1, 4: -11.4, 7: 12.3, 11: 6.2, 13: -4.2}
+
+Convergence counts (primary/secondary selected rows; each row records run-level flags):
+nrmse_converged False       True       
+rssd_converged  False True  False True 
+seed budget                            
+1    2000           3     1     3     5
+     4000           2     0     4     6
+2    2000           3     1     3     5
+     4000           3     0     4     5
+3    2000           4     1     2     5
+     4000           1     0     6     5
+
+===== NRMSE (SECONDARY) =====
+
+Signed bias (%) at 2,000 iterations; columns are seeds:
+seed           1     2     3
+market arm                  
+0      A   -19.3   4.6   4.6
+       B   -39.1 -37.6 -31.6
+2      A   -28.0 -19.6 -30.7
+       B   -35.9 -36.4 -36.4
+4      A   -60.9 -48.0 -48.0
+       B   -66.4 -68.1 -68.1
+7      A   -27.5 -11.1 -11.1
+       B   -30.6  17.1   5.7
+11     A   -66.1 -63.4 -63.4
+       B   -78.6 -79.1 -79.1
+13     A   -66.1 -78.0 -78.0
+       B   -70.4 -70.4 -71.2
+Across-seed SD of signed bias: median=4.90 pp; mean=6.32 pp; max=24.90 pp.
+Across-seed range: median=9.35 pp; max=47.68 pp.
+
+Signed bias (%) at 4,000 iterations; columns are seeds:
+seed           1     2     3
+market arm                  
+0      A   -25.4 -28.9 -28.9
+       B   -41.5 -39.7 -39.7
+2      A   -30.6  -8.5  -8.8
+       B   -20.5 -28.8 -28.8
+4      A   -64.2 -55.1 -61.1
+       B   -66.4 -68.1 -68.1
+7      A   -16.5 -28.1 -28.1
+       B   -36.2 -24.6 -24.6
+11     A   -64.6 -63.5 -63.5
+       B   -76.7 -77.0 -77.0
+13     A   -67.8 -64.4 -64.4
+       B   -70.9 -70.9 -72.3
+Across-seed SD of signed bias: median=1.99 pp; mean=3.58 pp; max=12.67 pp.
+Across-seed range: median=3.44 pp; max=22.10 pp.
+
+Within-seed budget shift = bias(4,000) minus bias(2,000), percentage points:
+seed           1     2     3
+market arm                  
+0      A    -6.1 -33.5 -33.5
+       B    -2.4  -2.1  -8.1
+2      A    -2.6  11.1  21.9
+       B    15.5   7.7   7.7
+4      A    -3.3  -7.2 -13.2
+       B     0.0   0.0   0.0
+7      A    11.0 -17.0 -17.0
+       B    -5.5 -41.7 -30.3
+11     A     1.5  -0.0  -0.0
+       B     1.9   2.1   2.1
+13     A    -1.7  13.6  13.6
+       B    -0.5  -0.5  -1.1
+Seed 1: median |budget shift|=2.48 pp; mean signed shift=+0.66 pp; max |shift|=15.46 pp.
+Seed 2: median |budget shift|=7.43 pp; mean signed shift=-5.63 pp; max |shift|=41.69 pp.
+Seed 3: median |budget shift|=10.62 pp; mean signed shift=-4.82 pp; max |shift|=33.55 pp.
+
+A minus B in absolute bias (positive means B has lower absolute bias):
+Seed 1, 2,000: mean A-B=-8.87 pp; B better in 0/6 markets; market values {0: -19.9, 2: -7.9, 4: -5.5, 7: -3.1, 11: -12.5, 13: -4.3}
+Seed 1, 4,000: mean A-B=-7.20 pp; B better in 1/6 markets; market values {0: -16.1, 2: 10.1, 4: -2.2, 7: -19.7, 11: -12.2, 13: -3.1}
+Seed 2, 2,000: mean A-B=-14.02 pp; B better in 1/6 markets; market values {0: -33.0, 2: -16.9, 4: -20.2, 7: -6.0, 11: -15.7, 13: 7.6}
+Seed 2, 4,000: mean A-B=-10.09 pp; B better in 1/6 markets; market values {0: -10.7, 2: -20.3, 4: -13.0, 7: 3.4, 11: -13.5, 13: -6.5}
+Seed 3, 2,000: mean A-B=-9.38 pp; B better in 2/6 markets; market values {0: -26.9, 2: -5.7, 4: -20.2, 7: 5.4, 11: -15.7, 13: 6.8}
+Seed 3, 4,000: mean A-B=-9.28 pp; B better in 1/6 markets; market values {0: -10.7, 2: -20.0, 4: -7.0, 7: 3.4, 11: -13.5, 13: -7.8}
+
+Convergence counts (primary/secondary selected rows; each row records run-level flags):
+nrmse_converged False       True       
+rssd_converged  False True  False True 
+seed budget                            
+1    2000           3     1     3     5
+     4000           2     0     4     6
+2    2000           3     1     3     5
+     4000           3     0     4     5
+3    2000           4     1     2     5
+     4000           1     0     6     5
+

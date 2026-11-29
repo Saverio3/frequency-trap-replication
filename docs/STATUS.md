@@ -35,15 +35,15 @@ Two fixes made while regenerating:
 - `rb_multi.py` in the repo was the version BEFORE the ridge-scaling fix (it reproduced the discarded run). The fix (`lambda / sd(y)`, as glmnet treats a user-supplied lambda) was re-applied; the corrected run reproduces the documented table to the decimal.
 - README: stage B of the multichannel study must be run with `MCPREFIX=MCB`; without it, B is an exact copy of A.
 
-## 2b. Robyn stability experiment, run 27-28 Nov 2026 on the author's laptop
-`robyn_experiment/RXM_stability.csv`, `stab_manifest.csv`, `stability/` (24 runs x models, convergence, session), analysis `RXM_stability_analysis.txt` (`an_stab.py`).
-Finding that breaks the pre-registered design: with seed 1 the 2,000-iteration repeat reproduces the original run EXACTLY (all 24 rows), so Robyn IS reproducible under a fixed seed and the noise unit N is 0. The pre-registered reading is therefore undefined (reported as INCONCLUSIVE). Run-to-run noise needs a repeat with different seeds.
+## 2b. Robyn stability experiment: three runs (full record in `sims/DESIGN_ROBYN_STABILITY_INDEP.md`)
+| Run | Where | Status |
+|---|---|---|
+| Seed 1, author's laptop (Windows, 15 cores), 27-28 Nov | `robyn_experiment/RXM_stability.csv`, `stab_manifest.csv`, `stability/`, `RXM_stability_analysis.txt` | Complete. The 2,000-iteration repeat is identical to the first run (Robyn is deterministic under a fixed seed on one machine), so the pre-registered noise unit is 0 |
+| Seeds 2 and 3, GitHub, 28 Nov (run 46185106594) | `robyn_experiment/stability_seeds23/` | Complete, **exploratory record only**: overlapping trial seeds and mixed platforms (see its `NOTE.md`; `platform_check.txt` shows laptop vs GitHub differ by -35% / +30% on the same seed) |
+| **Seeds 11, 21, 31, GitHub, 28 Nov (run 46190697553)** | `robyn_experiment/stability_indep_seeds/` (72 runs, `indep_analysis.txt`) | **Complete. The final stability result.** Analysis fixed before the run (commit d0e9126) |
 
-## 3. Pending (run on the author's machine)
-| Result | Why not run here |
-|---|---|
-| Full re-run of `original_paper/paper_engine.py` | about a day; results already IN, no re-run needed |
-| Re-running any real-Robyn experiment (`run_robyn_real.R`, `run_robyn_mc.R`) | needs R + Robyn; results already IN |
+## 3. Pending
+Nothing. Every experiment has been run. Optional only: a full re-run of `original_paper/paper_engine.py` (about a day) or of the real-Robyn experiments; their results are already IN.
 
 ## 4. Still missing (lost, not re-creatable from this repo)
 `RBREAL_1000.csv`, `RBREAL_analysis.txt` (superseded by the `_full` run); helper scripts `an_rec.py`, `an_s2b.py`, `an_rb.py`, `rb_equivalence.py`, `an_s1.py` to `an_s4.py`, `an_tests2.py`, `ceiling.py`, `glmnet_scaling_check.R/.py`, `docs_extra/ROBYN_SETUP_NOTES.md`, `check_my_data.py`, `demo_check.py`. `an_regen_check.py` covers the headline tables of the first group.

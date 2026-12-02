@@ -1,5 +1,6 @@
 """
-paper_engine.py  v1.2 -- FINAL-RUN ENGINE
+paper_engine.py  v1.2 -- FINAL-RUN ENGINE (+ weekly_midas arm, H1d; added Aug 2026)
+This is the version that produced results/partA_results.csv (verified row-for-row, Dec 2026).
 "Temporal Aggregation and Disaggregation in Nonlinear Marketing Mix Models"
 
 Implements design freeze + logged amendments (2026-08-10):
@@ -148,7 +149,7 @@ def gridfitA(y, builder, decs, C):
                 sse = np.sum((y - X@b)**2)
                 if best is None or sse < best[0]:
                     best = (sse, b[-1]*m, d)
-    return best[1], best[2]
+    return best[1], best[2], best[0]
 
 def one_A(delta, depth, shape, pattern, rep, cell="core", **kw):
     rng = np.random.default_rng(seed_of("A", delta, depth, shape, pattern, rep, cell))
@@ -163,14 +164,28 @@ def one_A(delta, depth, shape, pattern, rep, cell="core", **kw):
         aw = dadstock(spend_w, d)
         g = np.percentile(aw[aw > 0], gp) if (aw > 0).any() else 1.
         return hill(aw, g, h)
-    res["weekly"] = gridfitA(y, wk_b, DEC_GRID, C)
+    res["weekly"] = gridfitA(y, wk_b, DEC_GRID, C)[:2]
     def dy_b(d, gp, h):
         ad = dadstock(spend, d)
         g = np.percentile(ad[ad > 0], gp) if (ad > 0).any() else 1.
         return hill(ad, g, h).reshape(n_weeks, 7).sum(1)
-    res["dailyT"] = gridfitA(y, dy_b, DEC_GRID, C)
+    res["dailyT"] = gridfitA(y, dy_b, DEC_GRID, C)[:2]
     lo, hi = CLASS_RANGE[delta]
-    res["dailyT_reg"] = gridfitA(y, dy_b, np.linspace(lo, hi, 6), C)
+    res["dailyT_reg"] = gridfitA(y, dy_b, np.linspace(lo, hi, 6), C)[:2]
+    # H1d: weekly practice + estimated within-week (MIDAS-style) exponential
+    # weights on the days before weekly aggregation
+    best_m = None
+    for th in [-0.4, -0.15, 0.0, 0.15, 0.4]:
+        wgt = np.exp(th*np.arange(7)); wgt = wgt/wgt.sum()
+        xw = (spend.reshape(n_weeks, 7)*wgt).sum(1)*7.0
+        def mid_b(d, gp, h, xw=xw):
+            aw = dadstock(xw, d)
+            g = np.percentile(aw[aw > 0], gp) if (aw > 0).any() else 1.
+            return hill(aw, g, h)
+        cand, dd, sse = gridfitA(y, mid_b, DEC_GRID, C)
+        if best_m is None or sse < best_m[0]:
+            best_m = (sse, cand, dd)
+    res["weekly_midas"] = (best_m[1], best_m[2])
     # oracle
     ad_t = (dadstock(spend, delta) if kw.get("ad_family", "geom") == "geom"
             else weibull_adstock(spend))

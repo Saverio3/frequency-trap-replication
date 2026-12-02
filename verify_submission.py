@@ -14,6 +14,10 @@ def main():
     print("Part A core mean absolute contribution bias (%)")
     print(core_bias.round(1).to_string())
 
+    linearity = pd.read_csv(ROOT / "results_phase4/p4_linear_control.csv")
+    print("\nLinearity control mean absolute contribution bias (%)")
+    print(linearity.assign(abs_bias=linearity["bias"].abs()).groupby("arm")["abs_bias"].mean().round(1).to_string())
+
     controls = pd.read_csv(ROOT / "results/partB_results.csv")
     monthly = controls.loc[controls["freq"].eq(4) & controls["arm"].isin(["linear", "sma12"])]
     print("\nPart B monthly mean absolute media coefficient bias (%)")

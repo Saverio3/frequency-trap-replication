@@ -102,6 +102,10 @@ def load_media_spends():
               None)
     if grp is not None and wk is not None:
         df = df.groupby(wk, sort=True)[num].sum().reset_index()
+        # FIX (Dec 2026): week labels such as "1/6/2018" are text, and sorting
+        # text puts 1/11/2020 before 1/13/2018. Sort chronologically instead.
+        df = (df.assign(_date=pd.to_datetime(df[wk], format="%m/%d/%Y"))
+                .sort_values("_date").drop(columns="_date").reset_index(drop=True))
     y = df[sales].astype(float).values
     X = df[media].astype(float)
     X = X.loc[:, X.std() > 0]
@@ -285,21 +289,27 @@ def module2():
                                    [30, 70],                  # gamma percentile
                                    ["hill", "atan"]))         # saturation family
     rows, hold = [], []
-    for d, gp, fam in specs:
+    # FIX (Dec 2026): the saturation point (gamma percentile) and the
+    # standardisation are fitted on the training weeks only (no look-ahead into
+    # the validation window).
+    def design(d, gp, fam, cut):
         M = []
         for c in X.columns:
-            a = dadstock(X[c].values, d)
-            g = np.percentile(a[a > 0], gp) if (a > 0).any() else 1.0
+            a = dadstock(X[c].values, d); tr = a[:cut]
+            g = np.percentile(tr[tr > 0], gp) if (tr > 0).any() else 1.0
             m = a/(a+g) if fam == "hill" else np.arctan(a/g)*g
-            M.append((m - m.mean())/(m.std()+1e-9))
+            M.append((m - m[:cut].mean())/(m[:cut].std()+1e-9))
         M = np.column_stack(M)
-        Z = np.column_stack([C, M])
+        return np.column_stack([C, M]), M
+    for d, gp, fam in specs:
         mapes = []
         for o in origins:                          # rolling-origin validation
+            Z, _ = design(d, gp, fam, o)
             b, *_ = np.linalg.lstsq(Z[:o], y[:o], rcond=None)
             h2 = min(o + max(8, n//10), n)
             mapes.append(100*np.mean(np.abs(y[o:h2] - Z[o:h2]@b)
                                      / np.maximum(y[o:h2], 1e-9)))
+        Z, M = design(d, gp, fam, origins[-1])
         b, *_ = np.linalg.lstsq(Z[:origins[-1]], y[:origins[-1]], rcond=None)
         contrib = np.abs(b[4:]) * M[:origins[-1]].std(0)
         share = 100*contrib/contrib.sum()
@@ -309,8 +319,8 @@ def module2():
         hold.append(dict(decay=d, gamma_pct=gp, family=fam,
                          holdout_mape=float(np.mean(mapes)),
                          media_kpi_share_pct=round(media_kpi_share, 1)))
-        for c, s in zip(X.columns, share):
-            rows.append(dict(decay=d, gamma_pct=gp, family=fam, channel=c, share=s))
+        for c, s_ in zip(X.columns, share):
+            rows.append(dict(decay=d, gamma_pct=gp, family=fam, channel=c, share=s_))
     dfr = pd.DataFrame(rows); dfh = pd.DataFrame(hold)
     dfr.to_csv(f"{OUT}/p4_spec_spread.csv", index=False)
     dfh.to_csv(f"{OUT}/p4_holdout.csv", index=False)

@@ -42,6 +42,11 @@ Two fixes made while regenerating:
 | Seeds 2 and 3, GitHub, 28 Nov (run 46185106594) | `robyn_experiment/stability_seeds23/` | Complete, **exploratory record only**: overlapping trial seeds and mixed platforms (see its `NOTE.md`; `platform_check.txt` shows laptop vs GitHub differ by -35% / +30% on the same seed) |
 | **Seeds 11, 21, 31, GitHub, 28 Nov (run 46190697553)** | `robyn_experiment/stability_indep_seeds/` (72 runs, `indep_analysis.txt`) | **Complete. The final stability result.** Analysis fixed before the run (commit d0e9126) |
 
+## 2c. Corrections and recovered code, 2 Dec 2026
+- **MIDAS arm (H1d):** `original_paper/paper_engine.py` in the repo was the version from before the `weekly_midas` arm was added (Aug 2026). The arm's code was recovered from the August working session and added back. The patched engine reproduces `results/partA_results.csv` exactly (all five arms, three test markets, max difference 1e-12).
+- **Linearity control:** `original_paper/linear_control.py` and `results_phase4/p4_linear_control.csv` were in the Zenodo package but never in this repo. Added; reproduces weekly 4.3%, daily 2.7%. Its header now states correctly that it is a simplified standalone check, not the engine's base cell.
+- **Figure 8 / specification spread (Kaggle media-spends data) corrected.** `real_data_application.py` sorted the week labels as text (e.g. 1/11/2020 before 1/13/2018), so adstock and the rolling-origin windows ran over scrambled weeks. Fixed: weeks sorted chronologically, and the saturation point and standardisation are now fitted on the training weeks only. Regenerated `p4_spec_spread.csv`, `p4_holdout.csv`, `fig_p4_spec_spread.png`. Old -> new: Facebook share 26.7-56.8% -> 0.7-15.6%; largest ranges now organic views (1.0-42.3%) and paid views (1.6-42.3%); rolling-origin error 31.8-92.2% -> 28.8-80.8%. Only this analysis is affected (no other code uses this dataset). The Robyn benchmark uses ISO dates and is unaffected; the Dunnhumby data are not in the repo and their date handling was not re-checked here.
+
 ## 3. Pending
 Nothing. Every experiment has been run. Optional only: a full re-run of `original_paper/paper_engine.py` (about a day) or of the real-Robyn experiments; their results are already IN.
 

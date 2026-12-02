@@ -1,0 +1,4 @@
+/data_notes/bike_sales_data.csv export-ignore
+/original_paper/data/raw/kaggle_media_spends export-ignore
+/original_paper/data/raw/kaggle_fb_campaign export-ignore
+/sims/fb.csv export-ignore

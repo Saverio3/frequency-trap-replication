@@ -1,3 +1,5 @@
+> **Historical record.** Start with the [reviewer replication guide](../../README.md). This file records an earlier stage of the study. For the final Robyn stability results use the independent-seed archive, and for Figure 8 use the corrected CSVs under `original_paper/results_phase4/`.
+
 # Controlled Robyn experiment: laptop kit (Frequency Trap, Reviewer 1 point 2)
 
 What this runs: the same 16 simulated 3-channel markets, through the REAL Robyn 3.12.1 code, in three arms. A = weekly Robyn. B = weekly KPI with media adstock and saturation applied to DAILY spend and then summed to weeks (the clean test of temporal aggregation; Meta's Robyn code with one switch in `run_transformations`, inactive unless an environment variable is set). C = daily Robyn (secondary). The design, written before any run, is in DESIGN_ROBYN_CONTROLLED.md. Do not change settings between markets.

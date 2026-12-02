@@ -1,3 +1,5 @@
+> **Historical record.** Start with the [reviewer replication guide](../README.md). This file records an earlier stage of the study. For the final Robyn stability results use the independent-seed archive, and for Figure 8 use the corrected CSVs under `original_paper/results_phase4/`.
+
 # The Frequency Trap: ALL follow-up results in ONE file (updated 4 Nov 2026, controlled real-Robyn experiment added)
 
 How this file is organised. PART 1 is a short update you can paste to another AI. PART 2 holds the new studies (decision-level, sample length, multichannel shallow saturation, real Robyn single-channel, and NEW the controlled real-Robyn experiment in 2.5). PART 3 holds the earlier follow-ups (weekday seasonality, shallow-saturation recovery, Robyn-type engine). PART 4 lists what is still not done and what I would do next. Every number comes from a saved result file; nothing was tuned after looking, and each study had a design file written before the full run (DESIGN_DOW2.md, DESIGN_RECOVERY.md, DESIGN_ROBYN.md, DESIGN_ROBYN_REAL.md, DESIGN_DECISION.md, DESIGN_ROBYN_CONTROLLED.md).

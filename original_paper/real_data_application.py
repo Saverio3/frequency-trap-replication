@@ -100,8 +100,15 @@ def load_media_spends():
                 ("division", "region", "market", "geo")), None)
     wk = next((c for c in df.columns if "week" in c.lower() or "date" in c.lower()),
               None)
-    if grp is not None and wk is not None:
+    if wk is None:
+        raise ValueError("Media data must include a week or date column.")
+    df[wk] = pd.to_datetime(df[wk], format="%m/%d/%Y", errors="raise")
+    if grp is not None:
         df = df.groupby(wk, sort=True)[num].sum().reset_index()
+    else:
+        df = df.sort_values(wk)
+    if not df[wk].diff().iloc[1:].eq(pd.Timedelta(weeks=1)).all():
+        raise ValueError("Expected consecutive weekly observations after aggregation.")
     y = df[sales].astype(float).values
     X = df[media].astype(float)
     X = X.loc[:, X.std() > 0]
@@ -286,22 +293,24 @@ def module2():
                                    ["hill", "atan"]))         # saturation family
     rows, hold = [], []
     for d, gp, fam in specs:
-        M = []
-        for c in X.columns:
-            a = dadstock(X[c].values, d)
-            g = np.percentile(a[a > 0], gp) if (a > 0).any() else 1.0
-            m = a/(a+g) if fam == "hill" else np.arctan(a/g)*g
-            M.append((m - m.mean())/(m.std()+1e-9))
-        M = np.column_stack(M)
-        Z = np.column_stack([C, M])
+        adstock = [dadstock(X[c].to_numpy(), d) for c in X.columns]
         mapes = []
-        for o in origins:                          # rolling-origin validation
-            b, *_ = np.linalg.lstsq(Z[:o], y[:o], rcond=None)
-            h2 = min(o + max(8, n//10), n)
-            mapes.append(100*np.mean(np.abs(y[o:h2] - Z[o:h2]@b)
-                                     / np.maximum(y[o:h2], 1e-9)))
-        b, *_ = np.linalg.lstsq(Z[:origins[-1]], y[:origins[-1]], rcond=None)
-        contrib = np.abs(b[4:]) * M[:origins[-1]].std(0)
+        for origin in origins:
+            columns = []
+            for a in adstock:
+                positive = a[:origin][a[:origin] > 0]
+                gamma = np.percentile(positive, gp) if len(positive) else 1.0
+                transformed = a/(a+gamma) if fam == "hill" else np.arctan(a/gamma)*gamma
+                train = transformed[:origin]
+                columns.append((transformed - train.mean())/(train.std()+1e-9))
+            M = np.column_stack(columns)
+            Z = np.column_stack([C, M])
+            b, *_ = np.linalg.lstsq(Z[:origin], y[:origin], rcond=None)
+            end = min(origin + max(8, n//10), n)
+            mapes.append(100*np.mean(np.abs(y[origin:end] - Z[origin:end]@b)
+                                     / np.maximum(y[origin:end], 1e-9)))
+        # The final training cut-off supplies the descriptive Figure 8 shares.
+        contrib = np.abs(b[4:]) * M[:origin].std(0)
         share = 100*contrib/contrib.sum()
         yy = y[:origins[-1]]
         med_fit = M[:origins[-1]] @ b[4:]
@@ -323,13 +332,21 @@ def module2():
           f"worst {dfh.holdout_mape.max():.1f}%")
     print(f"  media share of KPI (sanity): "
           f"{dfh.media_kpi_share_pct.min():.0f}%-{dfh.media_kpi_share_pct.max():.0f}%")
-    fig, ax = plt.subplots(figsize=(8, 4))
-    sp = spread.reset_index()
-    ax.barh(sp.channel, sp["range"], color="#0072B2")
-    ax.set_xlabel("contribution-share range across specs (percentage points)")
-    ax.set_title("Real data: how much the specification choice moves each channel")
-    plt.tight_layout(); plt.savefig(f"{OUT}/fig_p4_spec_spread.png",
-                                    bbox_inches="tight")
+    fig, ax = plt.subplots(figsize=(6.5, 3.2))
+    sp = spread.sort_values("range")
+    labels = [name.replace("_", " ").capitalize() for name in sp.index]
+    ax.set_axisbelow(True)
+    ax.grid(False)
+    ax.grid(axis="x", color="#e4e7e9", linewidth=.7)
+    ax.barh(labels, sp["range"], color="#315b7c", height=.63)
+    for i, value in enumerate(sp["range"]):
+        ax.text(value + .45, i, f"{value:.1f}", va="center", fontsize=9)
+    ax.set_xlim(0, sp["range"].max() + 3.7)
+    ax.set_xlabel("Range in share of fitted marketing variation (percentage points)", fontsize=9)
+    ax.tick_params(axis="y", length=0, pad=6)
+    fig.subplots_adjust(left=.27, right=.98, bottom=.19, top=.98)
+    fig.savefig(f"{OUT}/fig_p4_spec_spread.png", dpi=600, facecolor="white")
+    plt.close(fig)
     print(f"  -> {OUT}/p4_spec_spread.csv, p4_holdout.csv")
 
 
@@ -465,8 +482,16 @@ def module4():
     print(f"  -> {OUT}/p4_robyn_spec_spread.csv")
 
 if __name__ == "__main__":
-    module1()
-    module2()
-    module3()
-    module4()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--module", type=int, choices=(1, 2, 3, 4),
+                        help="Run only the specified public-data module.")
+    args = parser.parse_args()
+    modules = (module1, module2, module3, module4)
+    if args.module is None:
+        for module in modules:
+            module()
+    else:
+        modules[args.module - 1]()
     print("\nPhase 4 outputs in ./results_phase4/")
